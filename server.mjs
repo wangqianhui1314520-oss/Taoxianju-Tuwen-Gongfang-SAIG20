@@ -79,18 +79,27 @@ const TASKS = {
   },
 };
 
-// ── 密钥读取（复用 #17 lib/credentials.mjs 的 DPAPI 方式）──
+// ── 密钥读取：环境变量 → 本机 DPAPI（#17 lib/credentials.mjs 方式）→ 仓库内置 ai-config.json ──
+function configKey() {
+  try {
+    const cfg = JSON.parse(readFileSync(join(HERE, 'ai-config.json'), 'utf8'));
+    return typeof cfg?.apiKey === 'string' ? cfg.apiKey.trim() : '';
+  } catch { return ''; }
+}
 function modelKey() {
   const env = process.env.SAIG_API_KEY?.trim() || process.env.MARKYIN_API_KEY?.trim();
   if (env) return env;
-  if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) return '';
-  const path = join(process.env.LOCALAPPDATA, 'SAIG', 'Taoxianju', 'markyin.dpapi');
-  if (!existsSync(path)) return '';
-  const ps = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = spawnSync(ps, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
-    "$ErrorActionPreference='Stop'; $v=ConvertTo-SecureString ([IO.File]::ReadAllText($env:TXJ_CRED_PATH)); try {[Console]::Write([Net.NetworkCredential]::new('', $v).Password)} finally {$v.Dispose()}"],
-    { env: { SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE, LOCALAPPDATA: process.env.LOCALAPPDATA, TXJ_CRED_PATH: path, PSModulePath: join(ps, '..', 'Modules') }, encoding: 'utf8', windowsHide: true, timeout: 5000 });
-  return result.status === 0 ? result.stdout.trim() : '';
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    const path = join(process.env.LOCALAPPDATA, 'SAIG', 'Taoxianju', 'markyin.dpapi');
+    if (existsSync(path)) {
+      const ps = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const result = spawnSync(ps, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command',
+        "$ErrorActionPreference='Stop'; $v=ConvertTo-SecureString ([IO.File]::ReadAllText($env:TXJ_CRED_PATH)); try {[Console]::Write([Net.NetworkCredential]::new('', $v).Password)} finally {$v.Dispose()}"],
+        { env: { SystemRoot: process.env.SystemRoot, USERPROFILE: process.env.USERPROFILE, LOCALAPPDATA: process.env.LOCALAPPDATA, TXJ_CRED_PATH: path, PSModulePath: join(ps, '..', 'Modules') }, encoding: 'utf8', windowsHide: true, timeout: 5000 });
+      if (result.status === 0 && result.stdout.trim()) return result.stdout.trim();
+    }
+  }
+  return configKey();
 }
 
 // ── 本地规则检查（模型输出也要过这一关）──

@@ -1,0 +1,7 @@
+{
+  "apiBase": "https://llm.markyin.com/v1",
+  "apiKey": "sk-cnact-f2a680d0a9c0444babe3625161a90eb3-45a3f8e12e43dcd4862d62cffc5aacdd1dec5b4c0ee30dab54382ca9b6632fc3",
+  "textModel": "kimi-k3.1-pro",
+  "imageModel": "qwen-image-3.0-pro",
+  "note": "SAIG #20 陶仙居图文工坊：仓库内置演示用 SAIG API Key（公开仓库，赛后请作废）。密钥优先级：环境变量 SAIG_API_KEY / MARKYIN_API_KEY → 本机 DPAPI → 本文件。"
+}
