@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1080" data-canvas-height="1440" style="width:1080px;height:1440px;">
+<head>
+<meta charset="UTF-8">
+<title>陶仙居 · 小红书 03 · 拌面三步</title>
+<style>
+@font-face{font-family:"Source Han Serif CN";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-serif-cn/source-han-serif-cn-semi-bold.otf") format("opentype");font-weight:600;font-style:normal}
+@font-face{font-family:"Source Han Sans SC VF";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf") format("opentype");font-weight:250 900;font-style:normal}
+:root{--ink:#143f38;--red:#a52f19;--gold:#f5d8a0;--paper:#fffefa;--bg:#f8f5ed}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Source Han Sans SC VF","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.serif{font-family:"Source Han Serif CN","Songti SC","SimSun",serif;font-weight:600}
+@page{size:1080px 1440px;margin:0}
+main{width:1080px;height:1440px;background:var(--bg);padding:115px 72px 173px;display:grid;grid-template-rows:auto auto auto;row-gap:40px;align-content:start}
+.head{display:flex;align-items:center;gap:16px}
+.seal{width:52px;height:52px;border-radius:12px;background:var(--red);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1}
+.head span{font-size:30px;letter-spacing:4px}
+h1{margin:0;font-size:84px;line-height:1.16;letter-spacing:4px}
+.photo{position:relative;height:420px;border-radius:30px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block;transform:scale(1.34);transform-origin:0% 42%}
+.photo span{position:absolute;right:20px;top:20px;font-size:20px;letter-spacing:2px;color:#6b7b74;background:rgba(255,254,250,.82);padding:8px 16px;border-radius:8px}
+.steps{display:grid;row-gap:18px}
+.step{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:26px;background:var(--paper);border-radius:26px;padding:20px 30px}
+.step b{width:88px;height:88px;border-radius:22px;background:var(--red);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:50px;font-weight:800;line-height:1}
+.step h3{margin:0;font-size:40px;letter-spacing:3px}
+.step p{margin:8px 0 0;font-size:26px;color:#4c635b}
+[data-edit]:focus{outline:3px dashed var(--red);outline-offset:6px}
+</style>
+</head>
+<body style="width:1080px;height:1440px;">
+<main data-canvas-root style="width:1080px;height:1440px;">
+  <header class="head"><div class="seal serif" data-edit>陶</div><span class="serif" data-edit>陶仙居 · 鱼籽炸酱面</span></header>
+  <h1 class="serif" data-edit>拌匀再吃 · 三步</h1>
+  <section class="photo">
+    <img src="https://aka.doubaocdn.com/s/swYX6uKo0K" alt="拌开的鱼籽炸酱面">
+    <span>图片由 AI 生成</span>
+  </section>
+  <section class="steps">
+    <div class="step"><b>1</b><div><h3 class="serif" data-edit>浇上炸酱</h3><p data-edit>鱼籽和炸酱盖在面上</p></div></div>
+    <div class="step"><b>2</b><div><h3 class="serif" data-edit>趁热拌开</h3><p data-edit>从碗底往上拌匀</p></div></div>
+    <div class="step"><b>3</b><div><h3 class="serif" data-edit>拌匀再吃</h3><p data-edit>每根面都挂上酱</p></div></div>
+  </section>
+</main>
+<script>
+(function(){
+  var nodes=Array.prototype.slice.call(document.querySelectorAll('[data-edit]'));
+  if(new URLSearchParams(location.search).get('edit')==='1'){
+    nodes.forEach(function(el){el.contentEditable='true';});
+  }
+  function report(){
+    if(window.parent===window) return;
+    window.parent.postMessage({type:'editable',list:nodes.map(function(el,i){
+      return {i:i,tag:el.tagName.toLowerCase(),leaf:el.children.length===0,
+        text:(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40)};
+    })},'*');
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(d==='print'){window.print();}
+    else if(d==='reset'){location.reload();}
+    else if(d==='report'){report();}
+    else if(d&&d.type==='setText'&&nodes[d.i]){nodes[d.i].textContent=d.value;}
+  });
+  var repTimer=null;
+  document.addEventListener('input',function(){clearTimeout(repTimer);repTimer=setTimeout(report,300);});
+  window.addEventListener('load',report);
+  setTimeout(report,400);
+})();
+</script>
+</body>
+</html>

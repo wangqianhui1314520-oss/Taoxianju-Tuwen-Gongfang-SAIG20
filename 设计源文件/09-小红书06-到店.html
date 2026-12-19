@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1080" data-canvas-height="1440" style="width:1080px;height:1440px;">
+<head>
+<meta charset="UTF-8">
+<title>陶仙居 · 小红书 06 · 到店</title>
+<style>
+@font-face{font-family:"Source Han Serif CN";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-serif-cn/source-han-serif-cn-semi-bold.otf") format("opentype");font-weight:600;font-style:normal}
+@font-face{font-family:"Source Han Sans SC VF";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf") format("opentype");font-weight:250 900;font-style:normal}
+:root{--ink:#143f38;--red:#a52f19;--gold:#f5d8a0;--paper:#fffefa;--bg:#f8f5ed}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Source Han Sans SC VF","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.serif{font-family:"Source Han Serif CN","Songti SC","SimSun",serif;font-weight:600}
+@page{size:1080px 1440px;margin:0}
+main{width:1080px;height:1440px;background:var(--ink);color:var(--paper);padding:115px 72px 173px;display:grid;grid-template-rows:auto auto auto 1fr;row-gap:40px;align-content:start}
+.brand{display:flex;align-items:center;gap:22px}
+.seal{width:76px;height:76px;border-radius:16px;background:var(--red);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:48px;line-height:1}
+.brand span{font-size:44px;letter-spacing:8px}
+h1{margin:0;font-size:96px;line-height:1.18;letter-spacing:4px}
+h1 em{font-style:normal;color:var(--gold)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.act{background:rgba(255,254,250,.1);border:2px solid rgba(245,216,160,.55);border-radius:24px;padding:30px 32px}
+.act b{display:block;font-size:44px;letter-spacing:3px;color:var(--gold)}
+.act p{margin:10px 0 0;font-size:28px;line-height:1.5;opacity:.9}
+.six{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-content:start}
+.six img{width:100%;height:196px;object-fit:cover;border-radius:20px;display:block}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:24px;letter-spacing:2px;opacity:.75}
+[data-edit]:focus{outline:3px dashed var(--gold);outline-offset:6px}
+</style>
+</head>
+<body style="width:1080px;height:1440px;">
+<main data-canvas-root style="width:1080px;height:1440px;">
+  <div class="brand"><div class="seal serif" data-edit>陶</div><span class="serif" data-edit>陶仙居 · 武汉</span></div>
+  <h1 class="serif" data-edit>到店吃一碗<br><em>鱼籽炸酱面</em></h1>
+  <section class="acts">
+    <div class="act"><b class="serif" data-edit>到店堂食</b><p data-edit>现拌现吃，拌匀再吃</p></div>
+    <div class="act"><b class="serif" data-edit>微信扫码点餐</b><p data-edit>桌边扫码，下单即做</p></div>
+  </section>
+  <section class="six">
+    <img src="https://aka.doubaocdn.com/s/DiLef3Qff5" alt="鱼籽炸酱面">
+    <img src="https://aka.doubaocdn.com/s/90BfGu6Wr9" alt="芝麻热干面">
+    <img src="https://aka.doubaocdn.com/s/I7KgF4WgBU" alt="鲜肉小馄饨">
+    <img src="https://aka.doubaocdn.com/s/RQaR7zhf9W" alt="五香卤蛋">
+    <img src="https://aka.doubaocdn.com/s/VAtZKLYkT9" alt="凉拌黄瓜">
+    <img src="https://aka.doubaocdn.com/s/diaUbaCviz" alt="冰豆浆">
+  </section>
+  <div class="foot"><span data-edit>口味：正常 / 免葱 / 少辣 / 免葱、少辣</span><span>菜品图片由 AI 生成</span></div>
+</main>
+<script>
+(function(){
+  var nodes=Array.prototype.slice.call(document.querySelectorAll('[data-edit]'));
+  if(new URLSearchParams(location.search).get('edit')==='1'){
+    nodes.forEach(function(el){el.contentEditable='true';});
+  }
+  function report(){
+    if(window.parent===window) return;
+    window.parent.postMessage({type:'editable',list:nodes.map(function(el,i){
+      return {i:i,tag:el.tagName.toLowerCase(),leaf:el.children.length===0,
+        text:(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40)};
+    })},'*');
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(d==='print'){window.print();}
+    else if(d==='reset'){location.reload();}
+    else if(d==='report'){report();}
+    else if(d&&d.type==='setText'&&nodes[d.i]){nodes[d.i].textContent=d.value;}
+  });
+  var repTimer=null;
+  document.addEventListener('input',function(){clearTimeout(repTimer);repTimer=setTimeout(report,300);});
+  window.addEventListener('load',report);
+  setTimeout(report,400);
+})();
+</script>
+</body>
+</html>

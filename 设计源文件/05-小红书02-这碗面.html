@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1080" data-canvas-height="1440" style="width:1080px;height:1440px;">
+<head>
+<meta charset="UTF-8">
+<title>陶仙居 · 小红书 02 · 这碗面</title>
+<style>
+@font-face{font-family:"Source Han Serif CN";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-serif-cn/source-han-serif-cn-semi-bold.otf") format("opentype");font-weight:600;font-style:normal}
+@font-face{font-family:"Source Han Sans SC VF";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf") format("opentype");font-weight:250 900;font-style:normal}
+:root{--ink:#143f38;--red:#a52f19;--gold:#f5d8a0;--paper:#fffefa;--bg:#f8f5ed}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Source Han Sans SC VF","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.serif{font-family:"Source Han Serif CN","Songti SC","SimSun",serif;font-weight:600}
+@page{size:1080px 1440px;margin:0}
+main{width:1080px;height:1440px;background:var(--bg);padding:115px 72px 173px;display:grid;grid-template-rows:auto auto 1fr;row-gap:44px}
+.head{display:flex;align-items:center;gap:16px}
+.seal{width:52px;height:52px;border-radius:12px;background:var(--red);color:var(--paper);display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1}
+.head span{font-size:30px;letter-spacing:4px}
+h1{margin:0;font-size:104px;line-height:1.18;letter-spacing:4px}
+h1 em{font-style:normal;color:var(--red)}
+.photo{position:relative;border-radius:30px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 58%;display:block}
+.photo span{position:absolute;right:20px;top:20px;font-size:20px;letter-spacing:2px;color:#6b7b74;background:rgba(255,254,250,.82);padding:8px 16px;border-radius:8px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.note{background:var(--paper);border-radius:24px;padding:30px 32px;border-left:10px solid var(--gold)}
+.note b{display:block;font-size:42px;letter-spacing:3px}
+.note p{margin:12px 0 0;font-size:28px;line-height:1.5;color:#4c635b}
+[data-edit]:focus{outline:3px dashed var(--red);outline-offset:6px}
+</style>
+</head>
+<body style="width:1080px;height:1440px;">
+<main data-canvas-root style="width:1080px;height:1440px;">
+  <header class="head"><div class="seal serif" data-edit>陶</div><span class="serif" data-edit>陶仙居 · 鱼籽炸酱面</span></header>
+  <h1 class="serif" data-edit>鱼籽搭配炸酱<br><em>拌匀再吃</em></h1>
+  <section class="photo">
+    <img src="https://aka.doubaocdn.com/s/dVXnVtrft7" alt="鱼籽炸酱面">
+    <span>图片由 AI 生成</span>
+  </section>
+  <section class="notes">
+    <div class="note"><b class="serif" data-edit>鱼籽</b><p data-edit>橙红鱼籽铺在面上</p></div>
+    <div class="note"><b class="serif" data-edit>炸酱</b><p data-edit>酱色肉丁盖满一碗</p></div>
+  </section>
+</main>
+<script>
+(function(){
+  var nodes=Array.prototype.slice.call(document.querySelectorAll('[data-edit]'));
+  if(new URLSearchParams(location.search).get('edit')==='1'){
+    nodes.forEach(function(el){el.contentEditable='true';});
+  }
+  function report(){
+    if(window.parent===window) return;
+    window.parent.postMessage({type:'editable',list:nodes.map(function(el,i){
+      return {i:i,tag:el.tagName.toLowerCase(),leaf:el.children.length===0,
+        text:(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,40)};
+    })},'*');
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(d==='print'){window.print();}
+    else if(d==='reset'){location.reload();}
+    else if(d==='report'){report();}
+    else if(d&&d.type==='setText'&&nodes[d.i]){nodes[d.i].textContent=d.value;}
+  });
+  var repTimer=null;
+  document.addEventListener('input',function(){clearTimeout(repTimer);repTimer=setTimeout(report,300);});
+  window.addEventListener('load',report);
+  setTimeout(report,400);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1440" data-canvas-height="900" style="width:1440px;height:900px;">
+<head>
+<meta charset="UTF-8">
+<title>陶仙居图文工坊 · 三步出图 + AI 助手</title>
+<style>
+@font-face{font-family:"Source Han Serif CN";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-serif-cn/source-han-serif-cn-semi-bold.otf") format("opentype");font-weight:600;font-style:normal}
+@font-face{font-family:"Source Han Sans SC VF";src:url("https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/infinite-canvas/fonts/v1/source-han-sans-sc-vf/source-han-sans-sc-vf.otf") format("opentype");font-weight:250 900;font-style:normal}
+:root{--ground:#F5EBDD;--ink:#2B2A28;--brick:#A8442E;--green:#2F4F43;--river:#3E6B8A;--stone:#6E7477;--tint:#E8D9C3;--card:#FFFDF8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Source Han Sans SC VF","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--ground)}
+.serif{font-family:"Source Han Serif CN","Songti SC","SimSun",serif;font-weight:600}
+main{width:1440px;height:900px;display:grid;grid-template-columns:320px 1fr 340px;grid-template-rows:84px 1fr;background:var(--ground)}
+header{grid-column:1/4;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:var(--green);color:#F5EBDD}
+header .l{display:flex;align-items:center;gap:14px}
+.seal{width:44px;height:44px;border-radius:11px;background:var(--brick);display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;color:#FFFDF8}
+header h1{margin:0;font-size:27px;letter-spacing:4px}
+.steps{display:flex;gap:10px;align-items:center}
+.steps span{font-size:19px;letter-spacing:2px;padding:8px 18px;border-radius:999px;border:1.5px solid rgba(245,235,221,.5);color:#F5EBDD}
+.ai-lamp{font-size:16px;letter-spacing:1px;padding:8px 16px;border-radius:999px;background:rgba(245,235,221,.16);color:#F5EBDD;margin-left:8px}
+.ai-lamp.on{background:#7FA890;color:#12211B}
+.ai-lamp.off{background:rgba(0,0,0,.25);color:#E8D9C3}
+
+#list{background:var(--card);border-right:1.5px solid var(--tint);padding:12px 12px;overflow:hidden}
+#list h2{margin:0 0 8px;font-size:14px;letter-spacing:3px;color:var(--stone);padding-left:4px}
+.card{display:grid;grid-template-columns:34px 1fr;gap:9px;width:100%;padding:6px 9px;margin-bottom:5px;border:1.5px solid var(--tint);border-radius:11px;background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.card .no{width:34px;height:34px;border-radius:9px;background:var(--ground);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--stone);font-weight:600}
+.card b{display:block;font-size:16px;letter-spacing:1px;font-weight:600;line-height:1.25}
+.card em{display:block;font-style:normal;font-size:10px;letter-spacing:1.2px;color:var(--stone);margin-top:1px;line-height:1.2}
+.card i{display:block;font-style:normal;font-size:12px;color:var(--green);margin-top:1px;line-height:1.25}
+.card.on{border-color:var(--brick);background:#FBF1E6}
+.card.on .no{background:var(--brick);color:#FFFDF8}
+
+#stage{position:relative;overflow:hidden;background:var(--tint)}
+#wrap{position:absolute;left:0;top:0;transform-origin:0 0}
+iframe{border:0;display:block;background:#fff}
+
+#side{background:var(--card);border-left:1.5px solid var(--tint);padding:16px 16px;display:grid;grid-template-rows:auto auto auto 1fr;row-gap:12px;align-content:start;overflow:hidden}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 button{padding:12px 6px;border:0;border-radius:12px;font:inherit;font-size:16px;letter-spacing:1px;cursor:pointer}
+#bPrint{background:var(--brick);color:#FFFDF8}
+#bOpen{background:var(--green);color:#F5EBDD}
+#bReset{background:var(--ground);color:var(--ink);border:1.5px solid var(--tint)}
+h3{margin:0 0 8px;font-size:15px;letter-spacing:3px;color:var(--stone);font-weight:500}
+.ai-box{border:1.5px solid var(--tint);border-radius:14px;padding:12px;background:var(--ground)}
+#prompt{width:100%;height:52px;resize:none;border:1.5px solid var(--tint);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;color:var(--ink);background:#FFFDF8}
+.ai-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.ai-btns button{padding:9px 4px;border:1.5px solid var(--river);border-radius:10px;background:#FFFDF8;color:var(--river);font:inherit;font-size:15px;cursor:pointer}
+.ai-btns button:hover{background:var(--river);color:#FFFDF8}
+.field{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}
+#field{width:100%;border:1.5px solid var(--tint);border-radius:10px;padding:7px 8px;font:inherit;font-size:14px;background:#FFFDF8;color:var(--ink)}
+#useBtn{padding:7px 12px;border:0;border-radius:10px;background:var(--river);color:#FFFDF8;font:inherit;font-size:14px;cursor:pointer}
+#result{margin-top:8px;min-height:96px;max-height:264px;overflow:hidden;font-size:14px;line-height:1.6;color:var(--ink);background:#FFFDF8;border:1.5px solid var(--tint);border-radius:10px;padding:9px 10px}
+#result .k{color:var(--stone);font-size:12px;letter-spacing:1px}
+#result .item{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dashed var(--tint)}
+#result .item:last-child{border-bottom:0}
+#result .item button{flex:none;padding:3px 9px;border:1px solid var(--river);border-radius:8px;background:#FFFDF8;color:var(--river);font:inherit;font-size:12px;cursor:pointer}
+#result .bad{color:var(--brick)}
+.facts{border:1.5px solid var(--tint);border-radius:14px;padding:12px;background:var(--card);font-size:13px;line-height:1.7;color:var(--ink)}
+.facts p{margin:0 0 4px}
+.facts .src{color:var(--stone);font-size:12px}
+</style>
+</head>
+<body style="width:1440px;height:900px;">
+<main data-canvas-root style="width:1440px;height:900px;">
+  <header>
+    <div class="l"><div class="seal serif">陶</div><h1 class="serif">陶仙居图文工坊</h1></div>
+    <div class="steps">
+      <span>① 选图</span><span>② 改字</span><span>③ 导出</span>
+      <span class="ai-lamp" id="lamp">AI 检测中…</span>
+    </div>
+  </header>
+
+  <aside id="list">
+    <h2>选一张</h2>
+    <button class="card on" data-src="01-海报A-门店主视觉.html" data-w="1611" data-h="2268"><span class="no">01</span><span><b>海报 A · 门店主视觉</b><em>POSTER A · STORE HERO</em><i>A2 竖版 · 含 3mm 出血</i></span></button>
+    <button class="card" data-src="02-海报B-拌匀再吃.html" data-w="1611" data-h="2268"><span class="no">02</span><span><b>海报 B · 拌匀再吃</b><em>POSTER B · MIX &amp; EAT</em><i>A2 竖版 · 含 3mm 出血</i></span></button>
+    <button class="card" data-src="03-新菜单.html" data-w="1123" data-h="1587"><span class="no">03</span><span><b>新菜单</b><em>MENU · A3</em><i>A3 竖版 · 六道菜</i></span></button>
+    <button class="card" data-src="04-小红书01-封面.html" data-w="1080" data-h="1440"><span class="no">04</span><span><b>小红书 01 · 封面</b><em>XHS 01 · COVER</em><i>1080×1440 · 3:4</i></span></button>
+    <button class="card" data-src="05-小红书02-这碗面.html" data-w="1080" data-h="1440"><span class="no">05</span><span><b>小红书 02 · 这碗面</b><em>XHS 02 · THE BOWL</em><i>1080×1440 · 3:4</i></span></button>
+    <button class="card" data-src="06-小红书03-拌面三步.html" data-w="1080" data-h="1440"><span class="no">06</span><span><b>小红书 03 · 拌面三步</b><em>XHS 03 · THREE STEPS</em><i>1080×1440 · 3:4</i></span></button>
+    <button class="card" data-src="07-小红书04-口味四选.html" data-w="1080" data-h="1440"><span class="no">07</span><span><b>小红书 04 · 口味四选</b><em>XHS 04 · FOUR FLAVORS</em><i>1080×1440 · 3:4</i></span></button>
+    <button class="card" data-src="08-小红书05-价目.html" data-w="1080" data-h="1440"><span class="no">08</span><span><b>小红书 05 · 价目</b><em>XHS 05 · PRICES</em><i>1080×1440 · 3:4</i></span></button>
+    <button class="card" data-src="09-小红书06-到店.html" data-w="1080" data-h="1440"><span class="no">09</span><span><b>小红书 06 · 到店</b><em>XHS 06 · VISIT</em><i>1080×1440 · 3:4</i></span></button>
+  </aside>
+
+  <section id="stage"><div id="wrap"><iframe id="view" title="设计预览"></iframe></div></section>
+
+  <aside id="side">
+    <div>
+      <h3>导出</h3>
+      <div class="row3">
+        <button id="bPrint">导出 PDF</button>
+        <button id="bOpen">单独打开</button>
+        <button id="bReset">还原</button>
+      </div>
+    </div>
+
+    <div>
+      <h3>AI 助手</h3>
+      <div class="ai-box">
+        <textarea id="prompt" placeholder="一句话说想法，例如：周末带朋友来吃"></textarea>
+        <div class="ai-btns">
+          <button id="aiCopy">写文案</button>
+          <button id="aiSlogan">换标语</button>
+          <button id="aiCheck">查红线</button>
+        </div>
+        <div class="field">
+          <select id="field"></select>
+          <button id="useBtn">用到画面</button>
+        </div>
+        <div id="result">输入一句话后点上面按钮。AI 只按已核对菜单写，不会改价格。</div>
+      </div>
+    </div>
+
+    <div>
+      <h3>事实依据</h3>
+      <div class="facts" id="facts">
+        <p>鱼籽炸酱面 18 元 · 芝麻热干面 12 元 · 鲜肉小馄饨 14 元</p>
+        <p>五香卤蛋 2 元 · 凉拌黄瓜 6 元 · 冰豆浆 4 元</p>
+        <p>口味：正常 / 免葱 / 少辣 / 免葱、少辣</p>
+        <p class="src">出处：#17 面馆掌柜已核对菜单（lib/store.mjs）。地址、电话、营业时间未提供，AI 不得编造。</p>
+      </div>
+    </div>
+  </aside>
+</main>
+<script>
+var API = 'http://127.0.0.1:8731';
+var stage = document.getElementById('stage'), wrap = document.getElementById('wrap'),
+    view = document.getElementById('view'), lamp = document.getElementById('lamp'),
+    fieldSel = document.getElementById('field'), result = document.getElementById('result'),
+    prompt = document.getElementById('prompt');
+var editable = [];
+
+function show(btn){
+  document.querySelectorAll('.card').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  var w = Number(btn.dataset.w), h = Number(btn.dataset.h);
+  view.style.width = w+'px'; view.style.height = h+'px';
+  wrap.style.width = w+'px'; wrap.style.height = h+'px';
+  view.src = btn.dataset.src + '?edit=1';
+  editable = []; fieldSel.innerHTML = '<option value="">读取可改字段…</option>';
+  fit(w,h);
+}
+function fit(w,h){
+  var s = Math.min((stage.clientWidth-40)/w, (stage.clientHeight-40)/h);
+  wrap.style.transform = 'scale('+s+')';
+  wrap.style.left = Math.max(0,(stage.clientWidth-w*s)/2)+'px';
+  wrap.style.top = Math.max(0,(stage.clientHeight-h*s)/2)+'px';
+}
+document.querySelectorAll('.card').forEach(function(b){ b.onclick = function(){ show(b); }; });
+
+document.getElementById('bPrint').onclick = function(){ view.contentWindow.postMessage('print','*'); };
+document.getElementById('bReset').onclick = function(){ view.contentWindow.postMessage('reset','*'); };
+document.getElementById('bOpen').onclick = function(){
+  var b = document.querySelector('.card.on'); window.open(b.dataset.src,'_blank');
+};
+
+var LABEL = {h1:'标题', h2:'标题', h3:'小标题', h4:'小标题', p:'正文', li:'口味', b:'价格', span:'文字', div:'文字', em:'文字', i:'文字', small:'小字', strong:'价格'};
+window.addEventListener('message', function(e){
+  var d = e.data;
+  if(!d || d.type !== 'editable') return;
+  editable = d.list.filter(function(x){ return x.leaf && x.text; });
+  fieldSel.innerHTML = editable.map(function(x){
+    var lab = LABEL[x.tag] || '文字';
+    return '<option value="'+x.i+'">['+lab+'] '+x.text.slice(0,16)+'</option>';
+  }).join('') || '<option value="">这张图没有可替换的短字段</option>';
+});
+
+document.getElementById('useBtn').onclick = function(){
+  var i = fieldSel.value;
+  if(i === ''){ result.innerHTML = '<span class="bad">先在下拉里选一个要替换的文字。</span>'; return; }
+  var v = prompt.value.trim();
+  if(!v){ result.innerHTML = '<span class="bad">先在上面输入框里写要填进去的文字。</span>'; return; }
+  view.contentWindow.postMessage({type:'setText', i:Number(i), value:v}, '*');
+  result.innerHTML = '已写入画面：<b>'+v.replace(/</g,'&lt;')+'</b>。可继续手动改。';
+};
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function setBusy(t){ result.innerHTML = '<span class="k">'+t+'</span>'; }
+function setBusyAI(){ result.innerHTML = '<span class="k">AI 处理中，约 30 秒…（模型在按已核对菜单写）</span>'; }
+function setBusyCheck(){ result.innerHTML = '<span class="k">本地规则即时检查中，AI 补充最多 15 秒…</span>'; }
+
+function health(){
+  fetch(API+'/api/health').then(function(r){return r.json();}).then(function(j){
+    lamp.className = 'ai-lamp ' + (j.ai ? 'on' : 'off');
+    lamp.textContent = j.ai ? 'AI 已就绪' : 'AI 不可用（可手动改字）';
+  }).catch(function(){
+    lamp.className = 'ai-lamp off';
+    lamp.textContent = 'AI 服务未启动';
+  });
+}
+
+function call(task, text){
+  setBusyAI();
+  return fetch(API+'/api/ai', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({task:task, text:text})
+  }).then(function(r){return r.json();});
+}
+
+document.getElementById('aiCopy').onclick = function(){
+  var t = prompt.value.trim();
+  if(!t){ result.innerHTML = '<span class="bad">先写一句话主题。</span>'; return; }
+  call('copy', t).then(function(j){
+    if(!j.ok){ result.innerHTML = '<span class="bad">'+esc(j.error||'生成失败')+'</span>'; return; }
+    var d = j.data;
+    result.innerHTML = '<div class="k">标题</div><div>'+esc(d.title)+'</div>'+
+      '<div class="k" style="margin-top:6px">正文</div><div style="white-space:pre-line">'+esc(d.body)+'</div>'+
+      '<div class="k" style="margin-top:6px">标签</div><div>'+esc(d.tags.join(' '))+'</div>';
+  }).catch(function(){ result.innerHTML = '<span class="bad">AI 服务未启动，请先运行 启动AI助手.cmd。</span>'; });
+};
+
+document.getElementById('aiSlogan').onclick = function(){
+  var cur = editable.map(function(x){return x.text;}).join(' / ');
+  call('slogan', cur || prompt.value.trim()).then(function(j){
+    if(!j.ok){ result.innerHTML = '<span class="bad">'+esc(j.error||'生成失败')+'</span>'; return; }
+    result.innerHTML = '<div class="k">点「用到画面」替换下拉里选中的文字</div>' +
+      j.data.slogans.map(function(s){
+        return '<div class="item"><span>'+esc(s)+'</span><button data-v="'+esc(s)+'">填入输入框</button></div>';
+      }).join('');
+    result.querySelectorAll('button[data-v]').forEach(function(b){
+      b.onclick = function(){ prompt.value = b.dataset.v; result.innerHTML = '已填入输入框，点「用到画面」写入。'; };
+    });
+  }).catch(function(){ result.innerHTML = '<span class="bad">AI 服务未启动，请先运行 启动AI助手.cmd。</span>'; });
+};
+
+document.getElementById('aiCheck').onclick = function(){
+  var cur = editable.map(function(x){return x.text;}).join(' / ') || prompt.value.trim();
+  if(!cur){ result.innerHTML = '<span class="bad">这张图没有可检查的文字。</span>'; return; }
+  setBusyCheck();
+  fetch(API+'/api/ai', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({task:'check', text:cur})
+  }).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){ result.innerHTML = '<span class="bad">'+esc(j.error||'检查失败')+'</span>'; return; }
+    var d = j.data;
+    if(d.ok){ result.innerHTML = '<b>通过</b>：没有红线词，也没有与菜单不符的价格。<div class="k" style="margin-top:4px">检查方式：'+esc(d.source)+'</div>'; return; }
+    result.innerHTML = '<div class="k">发现 '+d.issues.length+' 处（'+esc(d.source)+'）</div>' +
+      d.issues.map(function(i){ return '<div class="item"><span class="bad">'+esc(i.word)+'</span><span>'+esc(i.reason)+'</span></div>'; }).join('');
+  }).catch(function(){ result.innerHTML = '<span class="bad">AI 服务未启动，请先运行 启动AI助手.cmd。</span>'; });
+};
+
+show(document.querySelector('.card.on'));
+var t = Number(new URLSearchParams(location.search).get('t'));
+if(t>=1 && t<=9){ show(document.querySelectorAll('.card')[t-1]); }
+health();
+// 小窗口自适应：窗口比画布小时整体等比缩小，避免横向滚动
+function fitApp(){
+  var s = Math.min(1, window.innerWidth/1440, window.innerHeight/900);
+  var m = document.querySelector('main');
+  m.style.transformOrigin = '0 0';
+  m.style.transform = s < 1 ? 'scale('+s+')' : '';
+}
+window.addEventListener('resize', fitApp);
+fitApp();
+// 演示截图用：?demo=1 显示一段实测 AI 输出（内容来自本机真实调用结果）
+if(new URLSearchParams(location.search).get('demo')==='1'){
+  prompt.value = '周末带朋友来吃';
+  lamp.className = 'ai-lamp on'; lamp.textContent = 'AI 已就绪';
+  result.innerHTML = '<div class="k">AI 换标语 · 实测输出（点「填入输入框」再点「用到画面」）</div>' +
+    ['鱼籽搭炸酱，18元一碗','这一碗，记得拌匀再吃','微信扫码点，免葱少辣可选'].map(function(s){
+      return '<div class="item"><span>'+s+'</span><button data-v="'+s+'">填入输入框</button></div>';
+    }).join('');
+}
+</script>
+</body>
+</html>
