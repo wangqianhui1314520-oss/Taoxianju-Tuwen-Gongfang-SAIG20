@@ -45,8 +45,8 @@ iframe{border:0;display:block;background:#fff}
 h3{margin:0 0 8px;font-size:15px;letter-spacing:3px;color:var(--stone);font-weight:500}
 .ai-box{border:1.5px solid var(--tint);border-radius:14px;padding:12px;background:var(--ground)}
 #prompt{width:100%;height:52px;resize:none;border:1.5px solid var(--tint);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;color:var(--ink);background:#FFFDF8}
-.ai-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
-.ai-btns button{padding:9px 4px;border:1.5px solid var(--river);border-radius:10px;background:#FFFDF8;color:var(--river);font:inherit;font-size:15px;cursor:pointer}
+.ai-btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ai-btns button{padding:9px 2px;border:1.5px solid var(--river);border-radius:10px;background:#FFFDF8;color:var(--river);font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
 .ai-btns button:hover{background:var(--river);color:#FFFDF8}
 .field{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}
 #field{width:100%;border:1.5px solid var(--tint);border-radius:10px;padding:7px 8px;font:inherit;font-size:14px;background:#FFFDF8;color:var(--ink)}
@@ -57,6 +57,7 @@ h3{margin:0 0 8px;font-size:15px;letter-spacing:3px;color:var(--stone);font-weig
 #result .item:last-child{border-bottom:0}
 #result .item button{flex:none;padding:3px 9px;border:1px solid var(--river);border-radius:8px;background:#FFFDF8;color:var(--river);font:inherit;font-size:12px;cursor:pointer}
 #result .bad{color:var(--brick)}
+#result img.gen{display:block;width:100%;max-height:170px;object-fit:contain;border-radius:8px;margin-bottom:6px;border:1.5px solid var(--tint);background:#FFFDF8}
 .facts{border:1.5px solid var(--tint);border-radius:14px;padding:12px;background:var(--card);font-size:13px;line-height:1.7;color:var(--ink)}
 .facts p{margin:0 0 4px}
 .facts .src{color:var(--stone);font-size:12px}
@@ -100,11 +101,12 @@ h3{margin:0 0 8px;font-size:15px;letter-spacing:3px;color:var(--stone);font-weig
     <div>
       <h3>AI 助手</h3>
       <div class="ai-box">
-        <textarea id="prompt" placeholder="一句话说想法，例如：周末带朋友来吃"></textarea>
+        <textarea id="prompt" placeholder="写文案：一句话主题；AI 生图：画面描述（如 一碗鱼籽炸酱面特写，暖光木桌）"></textarea>
         <div class="ai-btns">
           <button id="aiCopy">写文案</button>
           <button id="aiSlogan">换标语</button>
           <button id="aiCheck">查红线</button>
+          <button id="aiImage">AI 生图</button>
         </div>
         <div class="field">
           <select id="field"></select>
@@ -131,7 +133,7 @@ var stage = document.getElementById('stage'), wrap = document.getElementById('wr
     view = document.getElementById('view'), lamp = document.getElementById('lamp'),
     fieldSel = document.getElementById('field'), result = document.getElementById('result'),
     prompt = document.getElementById('prompt');
-var editable = [];
+var editable = [], images = [], lastImage = '';
 
 function show(btn){
   document.querySelectorAll('.card').forEach(function(b){b.classList.remove('on');});
@@ -140,7 +142,7 @@ function show(btn){
   view.style.width = w+'px'; view.style.height = h+'px';
   wrap.style.width = w+'px'; wrap.style.height = h+'px';
   view.src = btn.dataset.src + '?edit=1';
-  editable = []; fieldSel.innerHTML = '<option value="">读取可改字段…</option>';
+  editable = []; images = []; fieldSel.innerHTML = '<option value="">读取可改字段…</option>';
   fit(w,h);
 }
 function fit(w,h){
@@ -162,15 +164,26 @@ window.addEventListener('message', function(e){
   var d = e.data;
   if(!d || d.type !== 'editable') return;
   editable = d.list.filter(function(x){ return x.leaf && x.text; });
-  fieldSel.innerHTML = editable.map(function(x){
+  images = d.images || [];
+  var textOpts = editable.map(function(x){
     var lab = LABEL[x.tag] || '文字';
     return '<option value="'+x.i+'">['+lab+'] '+x.text.slice(0,16)+'</option>';
-  }).join('') || '<option value="">这张图没有可替换的短字段</option>';
+  }).join('');
+  var imgOpts = images.map(function(x, k){
+    return '<option value="img:'+k+'">[图片] '+esc(x.alt || ('图片 '+(k+1)))+'</option>';
+  }).join('');
+  fieldSel.innerHTML = (textOpts + imgOpts) || '<option value="">这张图没有可替换的字段</option>';
 });
 
 document.getElementById('useBtn').onclick = function(){
   var i = fieldSel.value;
-  if(i === ''){ result.innerHTML = '<span class="bad">先在下拉里选一个要替换的文字。</span>'; return; }
+  if(i === ''){ result.innerHTML = '<span class="bad">先在下拉里选一个要替换的文字或图片。</span>'; return; }
+  if(i.indexOf('img:') === 0){
+    if(!lastImage){ result.innerHTML = '<span class="bad">先在下面输入画面描述，点「AI 生图」，再把生成图用到画面。</span>'; return; }
+    view.contentWindow.postMessage({type:'setImage', i:Number(i.slice(4)), src:lastImage}, '*');
+    result.innerHTML = '已把刚生成的 AI 生图用到画面。图片由 AI 生成，版面已带 AI 标识。';
+    return;
+  }
   var v = prompt.value.trim();
   if(!v){ result.innerHTML = '<span class="bad">先在上面输入框里写要填进去的文字。</span>'; return; }
   view.contentWindow.postMessage({type:'setText', i:Number(i), value:v}, '*');
@@ -239,6 +252,23 @@ document.getElementById('aiCheck').onclick = function(){
     if(d.ok){ result.innerHTML = '<b>通过</b>：没有红线词，也没有与菜单不符的价格。<div class="k" style="margin-top:4px">检查方式：'+esc(d.source)+'</div>'; return; }
     result.innerHTML = '<div class="k">发现 '+d.issues.length+' 处（'+esc(d.source)+'）</div>' +
       d.issues.map(function(i){ return '<div class="item"><span class="bad">'+esc(i.word)+'</span><span>'+esc(i.reason)+'</span></div>'; }).join('');
+  }).catch(function(){ result.innerHTML = '<span class="bad">AI 服务未启动，请先运行 启动AI助手.cmd。</span>'; });
+};
+
+document.getElementById('aiImage').onclick = function(){
+  var t = prompt.value.trim();
+  if(!t){ result.innerHTML = '<span class="bad">先写一句画面描述，例如：一碗鱼籽炸酱面特写，暖光，木质桌面。</span>'; return; }
+  setBusy('AI 生图中（qwen-image-3.0-pro），约 1–2 分钟，请勿关闭页面…');
+  fetch(API+'/api/image', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({prompt:t})
+  }).then(function(r){return r.json();}).then(function(j){
+    if(!j.ok){ result.innerHTML = '<span class="bad">'+esc(j.error||'生图失败')+'</span>'; return; }
+    var d = j.data;
+    lastImage = API + d.url;
+    result.innerHTML = '<img class="gen" src="'+esc(lastImage)+'" alt="AI 生成图">' +
+      '<div class="k">AI 生图完成 · '+esc(d.model||'qwen-image-3.0-pro')+' · '+Math.round((d.ms||0)/1000)+' 秒 · 已存本机 generated/</div>' +
+      '<div style="margin-top:4px">在下面下拉选「[图片] …」→ 点「用到画面」替换当前设计配图。图片由 AI 生成，版面已带标识。</div>';
   }).catch(function(){ result.innerHTML = '<span class="bad">AI 服务未启动，请先运行 启动AI助手.cmd。</span>'; });
 };
 

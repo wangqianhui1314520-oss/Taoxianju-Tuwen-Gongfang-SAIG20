@@ -3,14 +3,20 @@
 // 启动：node server.mjs   （或双击 启动AI助手.cmd）
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.TXJ20_PORT || 8731);
 const ENDPOINT = 'https://llm.markyin.com/v1/chat/completions';
 const MODEL = 'kimi-k3.1-pro';
+// ── AI 生图：qwen-image-3.0-pro（与文案助手同一把 SAIG API Key / MarkYin 网关）──
+const IMAGE_ENDPOINT = 'https://llm.markyin.com/v1/images/generations';
+const IMAGE_MODEL = 'qwen-image-3.0-pro';
+const IMAGE_TIMEOUT_MS = 240000; // 实测生图约 1–2 分钟，最长等 4 分钟
 const HERE = dirname(fileURLToPath(import.meta.url));
+const IMAGE_DIR = join(HERE, 'generated');
+let imageBusy = false;
 
 // ── 已核对菜单事实（与 #17 面馆掌柜 lib/store.mjs 的 seed 一致，不得改动）──
 const MENU = [
@@ -75,7 +81,7 @@ const TASKS = {
 
 // ── 密钥读取（复用 #17 lib/credentials.mjs 的 DPAPI 方式）──
 function modelKey() {
-  const env = process.env.MARKYIN_API_KEY?.trim();
+  const env = process.env.SAIG_API_KEY?.trim() || process.env.MARKYIN_API_KEY?.trim();
   if (env) return env;
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) return '';
   const path = join(process.env.LOCALAPPDATA, 'SAIG', 'Taoxianju', 'markyin.dpapi');
@@ -151,14 +157,70 @@ async function callModel(task, text, key, timeoutMs = 60000) {
   }
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+async function generateImage(prompt, key) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), IMAGE_TIMEOUT_MS);
+  const started = Date.now();
+  try {
+    const ask = () => fetch(IMAGE_ENDPOINT, {
+      method: 'POST', redirect: 'error', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model: IMAGE_MODEL, prompt, n: 1, stream: false, response_format: 'url' }),
+    });
+    let r = await ask();
+    if (r.status === 429) { // 网关偶发限流：等 3 秒自动重试一次
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      r = await ask();
+    }
+    if (!r.ok) return { ok: false, error: r.status === 429 ? '生图服务繁忙被限流（429），请过一会再试' : '生图服务返回 ' + r.status };
+    const raw = await r.json();
+    const item = Array.isArray(raw?.data) ? raw.data[0] : null;
+    const remote = typeof item?.url === 'string' ? item.url : '';
+    if (!/^https:\/\//i.test(remote)) return { ok: false, error: '生图服务未返回图片地址' };
+    // 上游图片地址是限时签名链接：立即下载到本机 generated/，之后页面/打印都用本地图
+    const img = await fetch(remote, { redirect: 'error', signal: controller.signal });
+    if (!img.ok) return { ok: false, error: '生成图下载失败 ' + img.status };
+    const type = (img.headers.get('content-type') || '').toLowerCase();
+    const buf = Buffer.from(await img.arrayBuffer());
+    if (!buf.length || buf.length > 30 * 1024 * 1024) return { ok: false, error: '生成图大小异常' };
+    const ext = /jpeg|jpg/.test(type) ? '.jpg' : /webp/.test(type) ? '.webp' : '.png';
+    mkdirSync(IMAGE_DIR, { recursive: true });
+    const name = 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + ext;
+    writeFileSync(join(IMAGE_DIR, name), buf);
+    console.log(`[img] ${Date.now() - started}ms ${buf.length}B ${name}`);
+    return { ok: true, data: { url: '/generated/' + name, model: IMAGE_MODEL, ms: Date.now() - started, bytes: buf.length, prompt } };
+  } catch (e) {
+    return { ok: false, error: e?.name === 'AbortError' ? '生图超时（4 分钟）' : '生图调用失败：' + (e?.message || e) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.md': 'text/markdown; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end(); }
 
   if (url.pathname === '/api/health') {
-    return send(res, 200, { ok: true, ai: Boolean(modelKey()), model: MODEL, port: PORT });
+    const mk = modelKey();
+    return send(res, 200, { ok: true, ai: Boolean(mk), model: MODEL, image: Boolean(mk), imageModel: IMAGE_MODEL, port: PORT });
+  }
+
+  // AI 生图：输入一句画面描述 → qwen-image-3.0-pro → 下载到本地 generated/ 并返回本地地址
+  if (url.pathname === '/api/image' && req.method === 'POST') {
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 4000) { return send(res, 413, { ok: false, error: '请求过大' }); } }
+    let payload;
+    try { payload = JSON.parse(body || '{}'); } catch { return send(res, 400, { ok: false, error: '请求不是 JSON' }); }
+    const prompt = String(payload.prompt ?? '').replace(/\s+/g, ' ').trim();
+    if (prompt.length < 2 || prompt.length > 300) return send(res, 400, { ok: false, error: '请用 2–300 字描述想生成的画面' });
+    if (imageBusy) return send(res, 429, { ok: false, error: '正在生成上一张图，请稍候' });
+    const key = modelKey();
+    if (!key) return send(res, 200, { ok: false, error: '未配置模型密钥，AI 不可用' });
+    imageBusy = true;
+    try { return send(res, 200, await generateImage(prompt, key)); }
+    finally { imageBusy = false; }
   }
 
   if (url.pathname === '/api/ai' && req.method === 'POST') {
@@ -199,7 +261,8 @@ const server = createServer(async (req, res) => {
   }
 
   // 静态文件（可选：也可用 file:// 直接打开工坊）
-  const rel = decodeURIComponent(url.pathname === '/' ? '/设计源文件/工坊.html' : url.pathname).replace(/^\/+/, '');
+  if (url.pathname === '/') { res.writeHead(302, { Location: encodeURI('/设计源文件/工坊.html') }); return res.end(); }
+  const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
   const file = join(HERE, rel);
   if (!file.startsWith(HERE) || !existsSync(file)) return send(res, 404, { ok: false, error: 'not found' });
   res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
@@ -209,5 +272,6 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`陶仙居图文工坊 AI 服务已启动：http://127.0.0.1:${PORT}/`);
   console.log(`AI 可用：${modelKey() ? '是（密钥已就绪）' : '否（未配置密钥，生成类功能不可用，查红线仍可用本地规则）'}`);
+  console.log(`AI 生图模型：${IMAGE_MODEL}（POST /api/image）`);
   console.log('保持本窗口开启；关闭即停止服务。');
 });
